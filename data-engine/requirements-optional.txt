@@ -1,0 +1,6 @@
+# Optional NLP / crawling extras. Not required for the core pipeline.
+# Install in a Python 3.11/3.12 environment if you need semantic matching.
+# The engine gracefully falls back to RapidFuzz when these are absent.
+scrapy==2.12.0
+spacy==3.8.4
+sentence-transformers==3.3.1

@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+coverage/
+.nyc_output/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Build / runtime
+*.log
+.DS_Store
+.pnpm-store/
+frontend/dist/
+backend/dist/
+data-engine/.cache/
+data-engine/.scrapy/
+.mongo-data/
+.redis-data/
+
+# Test artefacts
+test-results/
+playwright-report/
