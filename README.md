@@ -115,6 +115,8 @@ cd backend && npm test && npm run typecheck && npm run build
 cd frontend && npm test && npm run build
 ```
 
+For a hosted deployment, see [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md). Vercel serves the React frontend and the NestJS API; the Python data engine and MongoDB run outside Vercel.
+
 See [docs/OPERATIONS.md](docs/OPERATIONS.md) for runbooks, backups and troubleshooting.
 
 ## Configuration

@@ -1,0 +1,13 @@
+{
+  "name": "jmit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JMIT - Tunisian IT Job Market Intelligence monorepo",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "vercel-build": "npm --prefix backend ci && npm --prefix backend run build && npm --prefix frontend ci && npm --prefix frontend run build",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build"
+  }
+}
