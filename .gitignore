@@ -21,6 +21,8 @@ coverage/
 .pnpm-store/
 frontend/dist/
 backend/dist/
+mobile/.expo/
+mobile/dist/
 data-engine/.cache/
 data-engine/.scrapy/
 .mongo-data/
@@ -29,3 +31,6 @@ data-engine/.scrapy/
 # Test artefacts
 test-results/
 playwright-report/
+
+mobile/android/
+mobile/ios/

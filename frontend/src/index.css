@@ -57,6 +57,14 @@
   }
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .recharts-cartesian-axis-tick text {
   fill: #64748b;
   font-size: 12px;

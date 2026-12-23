@@ -40,8 +40,14 @@ def _int(name: str, default: int) -> int:
 
 @dataclass(frozen=True)
 class Settings:
-    mongo_uri: str = field(default_factory=lambda: os.getenv("MONGO_URI", "mongodb://localhost:27017/jmit"))
-    mongo_db_name: str = field(default_factory=lambda: os.getenv("MONGO_DB_NAME", ""))
+    mongo_uri: str = field(
+        default_factory=lambda: os.getenv("MONGO_URI")
+        or os.getenv("MONGODB_URI")
+        or "mongodb://localhost:27017/jmit"
+    )
+    mongo_db_name: str = field(
+        default_factory=lambda: os.getenv("MONGO_DB_NAME") or os.getenv("MONGODB_DB_NAME") or ""
+    )
     redis_url: str = field(default_factory=lambda: os.getenv("REDIS_URL", "redis://localhost:6379/0"))
     api_key: str = field(default_factory=lambda: os.getenv("API_KEY", "change-me-engine-key"))
     log_level: str = field(default_factory=lambda: os.getenv("LOG_LEVEL", "INFO").upper())

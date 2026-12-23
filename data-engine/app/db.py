@@ -5,6 +5,7 @@ from typing import Any
 
 from pymongo import ASCENDING, DESCENDING, MongoClient, TEXT
 from pymongo.database import Database
+from pymongo.errors import ConfigurationError
 
 from .config import settings
 
@@ -28,7 +29,12 @@ def get_client() -> MongoClient:
 
 def get_db() -> Database:
     client = get_client()
-    name = settings.mongo_db_name or client.get_default_database().name
+    name = settings.mongo_db_name
+    if not name:
+        try:
+            name = client.get_default_database().name
+        except ConfigurationError:
+            name = "jmit"
     return client[name]
 
 

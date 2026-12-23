@@ -86,7 +86,7 @@ export const Layout = () => {
           <p className="text-[10px] uppercase tracking-widest text-ink-400">Tunisia job intelligence</p>
         </div>
       </div>
-      <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Main navigation">
+      <nav className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4" aria-label="Main navigation">
         {navigation.map((group) => (
           <div key={group.label} className="mt-3">
             <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-ink-500">{group.label}</p>

@@ -1,64 +1,67 @@
-# Deploy to Vercel
+# Deploying JMIT to Vercel
 
-The Vercel project serves:
+Vercel hosts the React SPA and the NestJS API (as a serverless function via `api/index.js`).
+The Python data engine and MongoDB run outside Vercel.
 
-- the React frontend (static files from `frontend/dist`);
-- the NestJS backend as one Node serverless function at `/api/*`.
+## 1. Database — MongoDB Atlas
 
-The Python data engine and MongoDB are not part of the Vercel deployment. Run the data engine locally or on a server, and use a hosted MongoDB such as MongoDB Atlas.
+1. Create a cluster (M0 is enough to start) and a database user.
+2. Network Access: allow `0.0.0.0/0` (Vercel functions use dynamic IPs) or Vercel static IPs on paid plans.
+3. Create indexes and reference data once from your machine:
+   ```bash
+   cd data-engine
+   MONGO_URI="mongodb+srv://USER:PASS@cluster.mongodb.net/jmit?retryWrites=true&w=majority" \
+   MONGO_DB_NAME=jmit .venv/bin/python -m app.cli seed
+   ```
+4. Import job data (optional): `app.cli import ../samples/synthetic_jobs.csv --source demo-fixture --synthetic`.
 
-## 1. Create a MongoDB database
+The backend runs with `autoIndex: false`; indexes come from `app.cli seed`.
 
-1. Create a free MongoDB Atlas cluster.
-2. Add a database user and allow connections from `0.0.0.0/0` (Vercel functions use changing IP addresses).
-3. Copy the connection string and add the database name: `mongodb+srv://USER:PASSWORD@HOST/jmit?retryWrites=true&w=majority`.
+## 2. Backend — NestJS serverless entry
 
-## 2. Load data into the database
+- `backend/src/serverless.ts` exports `getApp()`, which creates and caches the Nest application across invocations.
+- `api/index.js` forwards Vercel requests to that cached app.
+- `vercel.json` rewrites `/api/(.*)` to the function and serves `frontend/dist` for everything else, with SPA fallback to `/index.html`.
+- The function includes `backend/dist/**` (`includeFiles`).
 
-Run these commands from the project folder. Use your Atlas connection string.
-
-```bash
-cd data-engine
-MONGO_URI="mongodb+srv://USER:PASSWORD@HOST/jmit?retryWrites=true&w=majority" \
-  API_KEY=dev-engine-key LIVE_SOURCES=tanitjobs,keejob \
-  COLLECTOR_MAX_DETAILS_PER_RUN=500 COLLECTOR_RATE_LIMIT_SECONDS=1.2 \
-  HTTP_USER_AGENT='JMIT-JobMarketIntelligence/1.0 (+research project; contact: your-email)' \
-  .venv/bin/python -m app.cli run-all
-```
-
-This creates the indexes, seeds the sources and collects live advertisements.
-
-## 3. Deploy with the Vercel dashboard
-
-1. Import the GitHub repository `sak4u/it-job-scrapting`.
-2. Keep the root directory as the repository root. `vercel.json` sets the install command, build command and output directory.
-3. Add these environment variables in **Settings → Environment Variables**:
+## 3. Environment variables (Vercel Project → Settings → Environment Variables)
 
 | Name | Value |
 |---|---|
-| `MONGO_URI` | Your MongoDB Atlas connection string |
-| `CORS_ORIGINS` | `https://YOUR-PROJECT.vercel.app` or `*` |
-| `JWT_SECRET` | A long random string |
-| `ADMIN_USERNAME` | Admin username |
-| `ADMIN_PASSWORD` | Strong admin password |
-| `INGESTION_API_KEY` | Random key for ingestion endpoints |
-| `DATA_ENGINE_URL` | Public URL of a running data engine, or `http://localhost:8000` |
-| `DATA_ENGINE_API_KEY` | Must match `API_KEY` of the data engine |
+| `MONGO_URI` (or `MONGODB_URI`) | `mongodb+srv://USER:PASS@cluster.mongodb.net/jmit?retryWrites=true&w=majority` |
+| `MONGO_DB_NAME` (or `MONGODB_DB_NAME`) | `jmit` (defaults to `jmit` when the URI has no DB path) |
+| `NODE_ENV` | `production` |
+| `JWT_SECRET` | random 32+ byte hex string |
+| `JWT_EXPIRES_IN` | `12h` |
+| `ADMIN_USERNAME` | e.g. `admin` |
+| `ADMIN_PASSWORD` | strong password |
+| `INGESTION_API_KEY` | strong key |
+| `DATA_ENGINE_URL` | public HTTPS URL of the hosted data engine |
+| `DATA_ENGINE_API_KEY` | must match `API_KEY` on the data engine |
+| `CORS_ORIGINS` | `https://your-project.vercel.app` (or `*` if needed for previews) |
+| `VITE_API_BASE_URL` | `/api` |
 
-4. Click **Deploy**.
+`VITE_API_BASE_URL` is baked at build time; redeploy after changing it. Same-origin `/api` needs no CORS.
+`PORT` is not needed on Vercel.
 
-## 4. Deploy with the Vercel CLI
+## 4. Data engine (outside Vercel)
+
+FastAPI + APScheduler/Celery is long-running and cannot run as a Vercel function. Host it on Render, Railway, Fly, a VPS or Docker with:
+
+- `MONGO_URI` / `MONGO_DB_NAME` pointing to the same Atlas database
+- `API_KEY` equal to `DATA_ENGINE_API_KEY`
+- `DATA_ENGINE_PORT=8000` (or the host's injected port)
+- `LIVE_SOURCES`, `SCHEDULE_ENABLED`, etc. as needed
+
+Note: Vercel functions time out at 60s (Hobby) / 300s (Pro) and accept at most 4.5 MB request bodies.
+Backend ingestion proxies (`POST /api/ingestion/run` waits up to 600s, import up to 180s) can exceed that,
+so trigger long crawls on the data-engine host rather than through the Vercel API.
+
+## 5. Deploy
 
 ```bash
-npx vercel login
-npx vercel --prod
+npx vercel          # preview
+npx vercel --prod   # production
 ```
 
-Set the same environment variables when the CLI asks, or add them with `npx vercel env add`.
-
-## Notes
-
-- The serverless function has a 60-second limit. Read APIs work well. Long live collection runs must use the data engine, not Vercel.
-- The Settings page can run ingestion only when `DATA_ENGINE_URL` points to a public data engine.
-- The frontend calls `/api` on the same domain. The rewrite in `vercel.json` sends these requests to the NestJS function.
-- `backend/src/serverless.ts` caches the NestJS app so warm invocations reuse the MongoDB connection.
+Or connect the Git repository in the Vercel dashboard. Build commands are defined in `vercel.json`.
